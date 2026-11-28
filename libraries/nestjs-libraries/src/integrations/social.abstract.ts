@@ -716,10 +716,8 @@ export abstract class SocialAbstract {
       return true;
     }
 
-    const newGot = decodeURIComponent(got);
-
-    const splitType = newGot.indexOf(',') > -1 ? ',' : ' ';
-    const gotArray = newGot.split(splitType);
+    const newGot = decodeURIComponent(String(got || ''));
+    const gotArray = newGot.split(/[\s,]+/).map((s) => s.trim()).filter(Boolean);
     if (!required.every((scope) => gotArray.includes(scope))) {
       throw new NotEnoughScopes();
     }

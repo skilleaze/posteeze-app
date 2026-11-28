@@ -231,7 +231,12 @@ export class LinkedinProvider extends SocialAbstract implements SocialProvider {
       })
     ).json();
 
-    this.checkScopes(this.scopes, scope);
+    console.log('[linkedin] granted scopes:', scope);
+    // With narrowed scopes, posting rights are the one that matters
+    this.checkScopes(
+      process.env.LINKEDIN_SCOPES ? ['w_member_social'] : this.scopes,
+      scope
+    );
 
     const {
       name,
