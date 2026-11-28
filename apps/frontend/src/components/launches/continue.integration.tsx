@@ -115,8 +115,10 @@ export const ContinueIntegration: FC<{
       });
 
       // If public endpoint fails with specific errors, try authenticated endpoint
+      let firstError: any = null;
       if (data.status === HttpStatusCode.BadRequest) {
         const errorData = await data.json().catch(() => ({}));
+        firstError = errorData;
         // "Invalid connection type" means this wasn't started as a public flow
         if (
           errorData.message?.includes('Invalid connection type') ||
@@ -149,10 +151,11 @@ export const ContinueIntegration: FC<{
         data.status !== HttpStatusCode.Ok &&
         data.status !== HttpStatusCode.Created
       ) {
-        const errorData = await data.json().catch(() => ({}));
-        setErrorMessage(
-          errorData.message || errorData.msg || 'Could not add provider'
-        );
+        const errorData = await data.json().catch(() => firstError || {});
+        const message = Array.isArray(errorData.message)
+          ? errorData.message.join(', ')
+          : errorData.message;
+        setErrorMessage(message || errorData.msg || 'Could not add provider');
         setError(true);
         return;
       }
