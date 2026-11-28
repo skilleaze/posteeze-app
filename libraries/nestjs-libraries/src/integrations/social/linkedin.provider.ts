@@ -216,12 +216,7 @@ export class LinkedinProvider extends SocialAbstract implements SocialProvider {
     body.append('client_id', process.env.LINKEDIN_CLIENT_ID!);
     body.append('client_secret', process.env.LINKEDIN_CLIENT_SECRET!);
 
-    const {
-      access_token: accessToken,
-      expires_in: expiresIn,
-      refresh_token: refreshToken,
-      scope,
-    } = await (
+    const tokenRes = await (
       await fetch('https://www.linkedin.com/oauth/v2/accessToken', {
         method: 'POST',
         headers: {
@@ -230,8 +225,18 @@ export class LinkedinProvider extends SocialAbstract implements SocialProvider {
         body,
       })
     ).json();
+    const {
+      access_token: accessToken,
+      expires_in: expiresIn,
+      refresh_token: refreshToken,
+      scope,
+    } = tokenRes;
 
     console.log('[linkedin] granted scopes:', scope);
+    if (!accessToken) {
+      console.log('[linkedin] token error:', tokenRes?.error, tokenRes?.error_description);
+      throw new Error(`LinkedIn: ${tokenRes?.error_description || tokenRes?.error || 'no access token'}`);
+    }
     // With narrowed scopes, posting rights are the one that matters
     this.checkScopes(
       process.env.LINKEDIN_SCOPES ? ['w_member_social'] : this.scopes,
