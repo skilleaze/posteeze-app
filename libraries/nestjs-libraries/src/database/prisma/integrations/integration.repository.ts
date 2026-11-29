@@ -436,6 +436,8 @@ export class IntegrationRepository {
         organizationId: org,
         deletedAt: null,
         refreshNeeded: false,
+        // a fresh login re-enables a channel that was switched off after its old login expired
+        disabled: false,
       },
     });
 
