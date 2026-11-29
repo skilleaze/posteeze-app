@@ -63,16 +63,15 @@ export class YoutubeProvider extends SocialAbstract implements SocialProvider {
   name = 'YouTube';
   isBetweenSteps = true;
   dto = YoutubeSettingsDto;
-  scopes = [
-    'https://www.googleapis.com/auth/userinfo.profile',
-    'https://www.googleapis.com/auth/userinfo.email',
-    'https://www.googleapis.com/auth/youtube',
-    'https://www.googleapis.com/auth/youtube.force-ssl',
-    'https://www.googleapis.com/auth/youtube.readonly',
-    'https://www.googleapis.com/auth/youtube.upload',
-    'https://www.googleapis.com/auth/youtubepartner',
-    'https://www.googleapis.com/auth/yt-analytics.readonly',
-  ];
+  // Posteeze only needs to read the channel and upload videos. YOUTUBE_SCOPES
+  // can widen this (e.g. add yt-analytics.readonly) once Google approves more.
+  scopes = process.env.YOUTUBE_SCOPES
+    ? process.env.YOUTUBE_SCOPES.split(/[\s,]+/).filter(Boolean)
+    : [
+        'https://www.googleapis.com/auth/userinfo.profile',
+        'https://www.googleapis.com/auth/youtube.readonly',
+        'https://www.googleapis.com/auth/youtube.upload',
+      ];
 
   editor = 'normal' as const;
   maxLength() {
