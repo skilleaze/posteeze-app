@@ -27,15 +27,38 @@ export class LinkedinPageProvider
   override isBetweenSteps = true;
   override refreshWait = true;
   override maxConcurrentJob = 2; // LinkedIn Page has professional posting limits
-  override scopes = [
-    'openid',
-    'profile',
-    'w_member_social',
-    'r_basicprofile',
-    'rw_organization_admin',
-    'w_organization_social',
-    'r_organization_social',
-  ];
+  // A Pages-only LinkedIn app (Community Management API) gets only the organization scopes,
+  // so the list is configurable: LINKEDIN_PAGE_SCOPES="rw_organization_admin w_organization_social r_organization_social"
+  override scopes = process.env.LINKEDIN_PAGE_SCOPES
+    ? process.env.LINKEDIN_PAGE_SCOPES.split(/[ ,]+/).filter(Boolean)
+    : [
+        'openid',
+        'profile',
+        'w_member_social',
+        'r_basicprofile',
+        'rw_organization_admin',
+        'w_organization_social',
+        'r_organization_social',
+      ];
+
+  /** Member id/name/picture, from OpenID userinfo when granted, otherwise from /v2/me. */
+  private async memberInfo(accessToken: string) {
+    const headers = { Authorization: `Bearer ${accessToken}` };
+    const info: any = await fetch('https://api.linkedin.com/v2/userinfo', { headers })
+      .then((r) => (r.ok ? r.json() : {}))
+      .catch(() => ({}));
+    const me: any = await fetch('https://api.linkedin.com/v2/me', { headers })
+      .then((r) => (r.ok ? r.json() : {}))
+      .catch(() => ({}));
+    const first = me?.localizedFirstName || '';
+    const last = me?.localizedLastName || '';
+    return {
+      id: String(info?.sub || me?.id || makeSecureId(10)),
+      name: info?.name || `${first} ${last}`.trim() || 'LinkedIn',
+      picture: info?.picture,
+      vanityName: me?.vanityName,
+    };
+  }
 
   override editor = 'normal' as const;
 
@@ -61,25 +84,7 @@ export class LinkedinPageProvider
       })
     ).json();
 
-    const { vanityName } = await (
-      await fetch('https://api.linkedin.com/v2/me', {
-        headers: {
-          Authorization: `Bearer ${accessToken}`,
-        },
-      })
-    ).json();
-
-    const {
-      name,
-      sub: id,
-      picture,
-    } = await (
-      await fetch('https://api.linkedin.com/v2/userinfo', {
-        headers: {
-          Authorization: `Bearer ${accessToken}`,
-        },
-      })
-    ).json();
+    const { id, name, picture, vanityName } = await this.memberInfo(accessToken);
 
     return {
       id,
@@ -242,25 +247,7 @@ export class LinkedinPageProvider
 
     this.checkScopes(this.scopes, scope);
 
-    const {
-      name,
-      sub: id,
-      picture,
-    } = await (
-      await fetch('https://api.linkedin.com/v2/userinfo', {
-        headers: {
-          Authorization: `Bearer ${accessToken}`,
-        },
-      })
-    ).json();
-
-    const { vanityName } = await (
-      await fetch('https://api.linkedin.com/v2/me', {
-        headers: {
-          Authorization: `Bearer ${accessToken}`,
-        },
-      })
-    ).json();
+    const { id, name, picture, vanityName } = await this.memberInfo(accessToken);
 
     return {
       // namespaced placeholder so the in-between row never collides with the
