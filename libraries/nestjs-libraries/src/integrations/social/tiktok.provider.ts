@@ -7,6 +7,7 @@ import {
   SocialProvider,
 } from '@gitroom/nestjs-libraries/integrations/social/social.integrations.interface';
 import dayjs from 'dayjs';
+import { Tool } from '@gitroom/nestjs-libraries/integrations/tool.decorator';
 import { makeSecureId } from '@gitroom/nestjs-libraries/services/make.secure.id';
 import {
   BadBody,
@@ -417,6 +418,24 @@ export class TiktokProvider extends SocialAbstract implements SocialProvider {
       picture: avatar_url,
       username: username,
     };
+  }
+
+  // The creator's TikTok posting options. TikTok requires apps to show the
+  // nickname and only the privacy levels / interactions this returns.
+  @Tool({ description: 'Creator info for posting', dataSchema: [] })
+  async creatorInfo(accessToken: string) {
+    const res = await fetch(
+      'https://open.tiktokapis.com/v2/post/publish/creator_info/query/',
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json; charset=UTF-8',
+          Authorization: `Bearer ${accessToken}`,
+        },
+      }
+    );
+    const { data } = await res.json();
+    return data || {};
   }
 
   async maxVideoLength(accessToken: string) {
