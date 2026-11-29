@@ -33,7 +33,10 @@ export class FacebookProvider extends SocialAbstract implements SocialProvider {
   identifier = 'facebook';
   name = 'Facebook Page';
   isBetweenSteps = true;
-  scopes = [
+  // FACEBOOK_SCOPES narrows the request to the permissions Meta has approved
+  scopes = process.env.FACEBOOK_SCOPES
+    ? process.env.FACEBOOK_SCOPES.split(/[\s,]+/).filter(Boolean)
+    : [
     'pages_show_list',
     'business_management',
     'pages_manage_posts',

@@ -23,7 +23,10 @@ export class ThreadsProvider extends SocialAbstract implements SocialProvider {
   identifier = 'threads';
   name = 'Threads';
   isBetweenSteps = false;
-  scopes = [
+  // THREADS_SCOPES narrows the request to the permissions Meta has approved
+  scopes = process.env.THREADS_SCOPES
+    ? process.env.THREADS_SCOPES.split(/[\s,]+/).filter(Boolean)
+    : [
     'threads_basic',
     'threads_content_publish',
     'threads_manage_replies',

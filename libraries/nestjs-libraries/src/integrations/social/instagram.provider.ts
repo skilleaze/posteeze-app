@@ -34,7 +34,10 @@ export class InstagramProvider
   name = 'Instagram\n(Facebook Business)';
   isBetweenSteps = true;
   toolTip = 'Instagram must be business and connected to a Facebook page';
-  scopes = [
+  // INSTAGRAM_SCOPES narrows the request to the permissions Meta has approved
+  scopes = process.env.INSTAGRAM_SCOPES
+    ? process.env.INSTAGRAM_SCOPES.split(/[\s,]+/).filter(Boolean)
+    : [
     'instagram_basic',
     'pages_show_list',
     'pages_read_engagement',
