@@ -143,7 +143,7 @@ export const startMcp = async (app: INestApplication) => {
     name: 'Posteeze MCP',
     version: '1.0.0',
     tools,
-    agents: { postiz: agent },
+    agents: { posteeze: agent },
     appResources,
   };
 
