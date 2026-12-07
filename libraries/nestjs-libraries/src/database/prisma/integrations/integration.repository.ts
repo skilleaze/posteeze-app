@@ -881,8 +881,18 @@ export class IntegrationRepository {
         id,
         organizationId: org,
       },
+      // Disconnecting deletes the account's tokens and profile details right away
+      // (Google/YouTube policy: within 7 days). Only an anonymous record stays so
+      // past posts keep their history.
       data: {
         deletedAt: new Date(),
+        token: '',
+        refreshToken: null,
+        tokenExpiration: null,
+        picture: null,
+        profile: null,
+        additionalSettings: '[]',
+        customInstanceDetails: null,
       },
     });
   }
