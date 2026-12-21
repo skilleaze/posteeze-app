@@ -86,6 +86,12 @@ export class IntegrationManager {
   // provider through the new provider's OAuth and migrates the channel in
   // place, keeping its id, scheduled posts and settings.
   isHiddenProvider(identifier: string) {
+    // A provider whose app keys are not set cannot connect: never offer it.
+    const needs: Record<string, string> = {
+      'tiktok-business': 'TIKTOK_BUSINESS_CLIENT_ID',
+      tiktok: 'TIKTOK_CLIENT_ID',
+    };
+    if (needs[identifier] && !process.env[needs[identifier]]) return true;
     return (process.env.HIDDEN_PROVIDERS || '')
       .split(',')
       .map((p) => p.trim())
