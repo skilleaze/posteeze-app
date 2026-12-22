@@ -927,6 +927,30 @@ export class TiktokProvider extends SocialAbstract implements SocialProvider {
     postDetails: PostDetails<TikTokDto>[],
     integration: Integration
   ): Promise<PostResponse[]> {
+    try {
+      return await this.postPendingOnce(id, accessToken, postDetails, integration);
+    } catch (err) {
+      // Until TikTok approves the app (audit), it refuses direct posts. Send the
+      // same post to the creator's TikTok inbox instead, so they can publish it
+      // from the TikTok app, rather than failing.
+      const text = `${(err as Error)?.message || ''} ${JSON.stringify(err) || ''}`;
+      const [firstPost] = postDetails;
+      const already = firstPost?.settings?.content_posting_method === 'UPLOAD';
+      if (already || !/unaudited|not approved for public posting/i.test(text)) throw err;
+      const asDraft = postDetails.map((p) => ({
+        ...p,
+        settings: { ...(p.settings as object), content_posting_method: 'UPLOAD' } as TikTokDto,
+      }));
+      return this.postPendingOnce(id, accessToken, asDraft, integration);
+    }
+  }
+
+  private async postPendingOnce(
+    id: string,
+    accessToken: string,
+    postDetails: PostDetails<TikTokDto>[],
+    integration: Integration
+  ): Promise<PostResponse[]> {
     const [firstPost] = postDetails;
     const isPhoto = !hasExtension(firstPost?.media?.[0]?.path, 'mp4');
     const videoPath = firstPost?.media?.[0]?.path!;
