@@ -1269,7 +1269,7 @@ export class InstagramProvider
 
     const { data: data2, ...all2 } = await (
       await fetch(
-        `https://${type}/${META_GRAPH_API_VERSION}/${id}/insights?metric_type=total_value&metric=likes,views,comments,shares,saves,replies&access_token=${accessToken}&period=day&since=${since}&until=${until}`
+        `https://${type}/${META_GRAPH_API_VERSION}/${id}/insights?metric_type=total_value&metric=likes,views,comments,shares,saves,replies,profile_views&access_token=${accessToken}&period=day&since=${since}&until=${until}`
       )
     ).json();
     const analytics = [];
@@ -1277,7 +1277,7 @@ export class InstagramProvider
     analytics.push(
       ...(data?.map((d: any) => ({
         label: this.setTitle(d.name),
-        percentageChange: 5,
+        percentageChange: 0,
         data: d.values.map((v: any) => ({
           total: v.value,
           date: dayjs(v.end_time).format('YYYY-MM-DD'),
@@ -1285,10 +1285,26 @@ export class InstagramProvider
       })) || [])
     );
 
+    // Current follower total (the daily follower_count insight is often empty).
+    try {
+      const me = await (
+        await fetch(
+          `https://${type}/${META_GRAPH_API_VERSION}/${id}?fields=followers_count&access_token=${accessToken}`
+        )
+      ).json();
+      if (typeof me?.followers_count === 'number') {
+        analytics.unshift({
+          label: 'Followers',
+          percentageChange: 0,
+          data: [{ total: String(me.followers_count), date: dayjs().format('YYYY-MM-DD') }],
+        });
+      }
+    } catch (e) {}
+
     analytics.push(
-      ...data2.map((d: any) => ({
+      ...(data2 || []).map((d: any) => ({
         label: this.setTitle(d.name),
-        percentageChange: 5,
+        percentageChange: 0,
         data: [
           {
             total: d.total_value.value,
