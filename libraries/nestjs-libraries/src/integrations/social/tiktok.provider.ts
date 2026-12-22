@@ -41,9 +41,16 @@ export class TiktokProvider extends SocialAbstract implements SocialProvider {
   convertToJPEG = true;
   // Posteeze shows the creator's profile and publishes videos directly.
   // TIKTOK_SCOPES can add analytics scopes (user.info.stats, video.list) later.
-  scopes = process.env.TIKTOK_SCOPES
-    ? process.env.TIKTOK_SCOPES.split(/[\s,]+/).filter(Boolean)
-    : ['user.info.basic', 'user.info.profile', 'video.publish'];
+  // video.upload lets Posteeze send a post to the creator's TikTok drafts
+  // (inbox) while the app is not yet approved for public direct posting.
+  scopes = Array.from(
+    new Set([
+      ...(process.env.TIKTOK_SCOPES
+        ? process.env.TIKTOK_SCOPES.split(/[\s,]+/).filter(Boolean)
+        : ['user.info.basic', 'user.info.profile', 'video.publish']),
+      'video.upload',
+    ])
+  );
   override maxConcurrentJob = 10000;
   dto = TikTokDto;
   editor = 'normal' as const;
