@@ -1446,4 +1446,73 @@ export class InstagramProvider
       return [];
     }
   }
+
+  // ---------- Comments (instagram_manage_comments) ----------
+  @Tool({
+    description:
+      'Recent comments on the latest posts of this Instagram account, with whether the account already replied. Used for comment replies.',
+    dataSchema: [{ key: 'posts', type: 'string', description: 'How many recent posts to read, default 10' }],
+  })
+  async recentComments(accessToken: string, data: { posts?: string }, id: string) {
+    const n = Math.min(Math.max(Number(data?.posts) || 10, 1), 25);
+    const me = await (
+      await fetch(`https://graph.facebook.com/${META_GRAPH_API_VERSION}/${id}?fields=username&access_token=${accessToken}`)
+    ).json();
+    const media = await (
+      await fetch(
+        `https://graph.facebook.com/${META_GRAPH_API_VERSION}/${id}/media?fields=id,caption,permalink,timestamp,comments.limit(50){id,text,username,timestamp,hidden,replies{username}}&limit=${n}&access_token=${accessToken}`
+      )
+    ).json();
+    if (media?.error) return { error: media.error.message };
+    const out: any[] = [];
+    for (const m of media?.data || []) {
+      for (const c of m?.comments?.data || []) {
+        if (c.username === me?.username) continue;
+        out.push({
+          id: c.id,
+          text: c.text,
+          from: c.username,
+          time: c.timestamp,
+          hidden: !!c.hidden,
+          replied: (c.replies?.data || []).some((r: any) => r.username === me?.username),
+          post: { id: m.id, caption: (m.caption || '').slice(0, 300), link: m.permalink },
+        });
+      }
+    }
+    return { account: me?.username, comments: out };
+  }
+
+  @Tool({
+    description: 'Reply to an Instagram comment',
+    dataSchema: [
+      { key: 'commentId', type: 'string', description: 'Comment id' },
+      { key: 'message', type: 'string', description: 'Reply text' },
+    ],
+  })
+  async replyComment(accessToken: string, data: { commentId: string; message: string }) {
+    const r = await (
+      await fetch(
+        `https://graph.facebook.com/${META_GRAPH_API_VERSION}/${data.commentId}/replies?message=${encodeURIComponent(data.message)}&access_token=${accessToken}`,
+        { method: 'POST' }
+      )
+    ).json();
+    return r?.error ? { error: r.error.message } : { id: r.id };
+  }
+
+  @Tool({
+    description: 'Hide or unhide an Instagram comment',
+    dataSchema: [
+      { key: 'commentId', type: 'string', description: 'Comment id' },
+      { key: 'hide', type: 'string', description: '"true" to hide, "false" to show' },
+    ],
+  })
+  async hideComment(accessToken: string, data: { commentId: string; hide: string }) {
+    const r = await (
+      await fetch(
+        `https://graph.facebook.com/${META_GRAPH_API_VERSION}/${data.commentId}?hide=${data.hide === 'false' ? 'false' : 'true'}&access_token=${accessToken}`,
+        { method: 'POST' }
+      )
+    ).json();
+    return r?.error ? { error: r.error.message } : { ok: true };
+  }
 }

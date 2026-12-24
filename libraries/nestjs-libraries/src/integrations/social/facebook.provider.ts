@@ -1,3 +1,4 @@
+import { Tool } from '@gitroom/nestjs-libraries/integrations/tool.decorator';
 import {
   AnalyticsData,
   AuthTokenDetails,
@@ -42,6 +43,7 @@ export class FacebookProvider extends SocialAbstract implements SocialProvider {
     'pages_manage_posts',
     'pages_manage_engagement',
     'pages_read_engagement',
+    'pages_read_user_content',
     'read_insights',
   ];
   override maxConcurrentJob = 500; // Facebook has reasonable rate limits
@@ -1280,5 +1282,71 @@ export class FacebookProvider extends SocialAbstract implements SocialProvider {
       console.error('Error fetching Facebook video post analytics:', err);
       return [];
     }
+  }
+
+  // ---------- Comments (pages_read_user_content, pages_manage_engagement) ----------
+  @Tool({
+    description:
+      'Recent comments on the latest posts of this Facebook Page, with whether the Page already replied. Used for comment replies.',
+    dataSchema: [{ key: 'posts', type: 'string', description: 'How many recent posts to read, default 10' }],
+  })
+  async recentComments(accessToken: string, data: { posts?: string }, id: string) {
+    const n = Math.min(Math.max(Number(data?.posts) || 10, 1), 25);
+    const feed = await (
+      await fetch(
+        `https://graph.facebook.com/${META_GRAPH_API_VERSION}/${id}/posts?fields=id,message,permalink_url,comments.limit(50){id,message,from,created_time,is_hidden,comments{from}}&limit=${n}&access_token=${accessToken}`
+      )
+    ).json();
+    if (feed?.error) return { error: feed.error.message };
+    const out: any[] = [];
+    for (const p of feed?.data || []) {
+      for (const c of p?.comments?.data || []) {
+        if (c.from?.id === id) continue;
+        out.push({
+          id: c.id,
+          text: c.message,
+          from: c.from?.name,
+          time: c.created_time,
+          hidden: !!c.is_hidden,
+          replied: (c.comments?.data || []).some((r: any) => r.from?.id === id),
+          post: { id: p.id, caption: (p.message || '').slice(0, 300), link: p.permalink_url },
+        });
+      }
+    }
+    return { comments: out };
+  }
+
+  @Tool({
+    description: 'Reply to a comment on the Facebook Page',
+    dataSchema: [
+      { key: 'commentId', type: 'string', description: 'Comment id' },
+      { key: 'message', type: 'string', description: 'Reply text' },
+    ],
+  })
+  async replyComment(accessToken: string, data: { commentId: string; message: string }) {
+    const r = await (
+      await fetch(
+        `https://graph.facebook.com/${META_GRAPH_API_VERSION}/${data.commentId}/comments?message=${encodeURIComponent(data.message)}&access_token=${accessToken}`,
+        { method: 'POST' }
+      )
+    ).json();
+    return r?.error ? { error: r.error.message } : { id: r.id };
+  }
+
+  @Tool({
+    description: 'Hide or unhide a comment on the Facebook Page',
+    dataSchema: [
+      { key: 'commentId', type: 'string', description: 'Comment id' },
+      { key: 'hide', type: 'string', description: '"true" to hide, "false" to show' },
+    ],
+  })
+  async hideComment(accessToken: string, data: { commentId: string; hide: string }) {
+    const r = await (
+      await fetch(
+        `https://graph.facebook.com/${META_GRAPH_API_VERSION}/${data.commentId}?is_hidden=${data.hide === 'false' ? 'false' : 'true'}&access_token=${accessToken}`,
+        { method: 'POST' }
+      )
+    ).json();
+    return r?.error ? { error: r.error.message } : { ok: true };
   }
 }
