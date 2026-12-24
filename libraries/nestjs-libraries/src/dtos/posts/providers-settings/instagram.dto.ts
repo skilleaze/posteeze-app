@@ -1,3 +1,4 @@
+import { JSONSchema } from 'class-validator-jsonschema';
 import { Type } from 'class-transformer';
 import {
   IsArray,
@@ -55,6 +56,13 @@ export class InstagramDto {
 
   @IsOptional()
   is_trial_reel?: boolean;
+
+  @JSONSchema({
+    description:
+      "Only for a single video (a reel). true (default): the reel shows in the profile's main grid and in the Reels tab. false: it shows only in the Reels tab, not in the main grid. Before posting a reel, ASK the user which they want (main grid and Reels, or Reels tab only) unless they already said.",
+  })
+  @IsOptional()
+  share_to_feed?: boolean;
 
   @IsIn(['MANUAL', 'SS_PERFORMANCE'])
   @IsOptional()

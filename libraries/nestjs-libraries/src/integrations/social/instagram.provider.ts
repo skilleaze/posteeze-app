@@ -788,6 +788,9 @@ export class InstagramProvider
           )}`
         : ``;
     const isTrialReel = this.assetBoolean(firstPost.settings.is_trial_reel);
+    // Reel only in the Reels tab (not the main grid) when share_to_feed is false.
+    const sf = (firstPost.settings as { share_to_feed?: unknown }).share_to_feed;
+    const reelsOnly = sf === false || sf === 'false';
     const medias = await Promise.all(
       firstPost?.media?.map(async (m) => {
         const caption =
@@ -803,10 +806,10 @@ export class InstagramProvider
             ? isStory
               ? `video_url=${m.path}&media_type=STORIES`
               : m?.thumbnail
-              ? `video_url=${m.path}&media_type=REELS&cover_url=${encodeURIComponent(
+              ? `video_url=${m.path}&media_type=REELS${reelsOnly ? '&share_to_feed=false' : ''}&cover_url=${encodeURIComponent(
                   m.thumbnail
                 )}`
-              : `video_url=${m.path}&media_type=REELS&thumb_offset=${
+              : `video_url=${m.path}&media_type=REELS${reelsOnly ? '&share_to_feed=false' : ''}&thumb_offset=${
                   m?.thumbnailTimestamp || 0
                 }`
             : isStory
